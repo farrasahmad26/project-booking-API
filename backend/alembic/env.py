@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.db.base import Base
 from app.models.user import User
 from app.models.venue import Venue
+from app.models.schedule import Schedule
 
 
 # this is the Alembic Config object, which provides

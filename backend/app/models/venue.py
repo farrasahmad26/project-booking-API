@@ -1,9 +1,13 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from app.db.base import Base
 from sqlalchemy import DateTime, Integer, Numeric, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+if TYPE_CHECKING:
+    from app.models.schedule import Schedule
 
 
 class Venue(Base):
@@ -16,3 +20,7 @@ class Venue(Base):
     capacity: Mapped[int] = mapped_column(Integer)
     price_per_hour: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+    schedules: Mapped[list["Schedule"]] = relationship(
+        "Schedule", back_populates="venue"
+    )
