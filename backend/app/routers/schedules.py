@@ -24,6 +24,22 @@ def create_schedule(
             status_code=status.HTTP_404_NOT_FOUND, detail="Venue not found"
         )
 
+    overlapping_schedule = (
+        db.query(Schedule)
+        .filter(
+            Schedule.venue_id == schedule_data.venue_id,
+            Schedule.start_time < schedule_data.end_time,
+            Schedule.end_time > schedule_data.start_time,
+        )
+        .first()
+    )
+
+    if overlapping_schedule:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Schedule overlaps with an existing schedule",
+        )
+
     new_schedule = Schedule(
         venue_id=schedule_data.venue_id,
         start_time=schedule_data.start_time,
