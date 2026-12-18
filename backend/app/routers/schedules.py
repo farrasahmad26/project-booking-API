@@ -1,6 +1,7 @@
 from app.core.auth import get_current_user
 from app.core.authorization import require_role
 from app.db.dependencies import get_db
+from app.models.booking import Booking
 from app.models.schedule import Schedule
 from app.models.user import User
 from app.models.venue import Venue
@@ -93,10 +94,39 @@ def update_schedule(
             status_code=status.HTTP_404_NOT_FOUND, detail="Schedule not found"
         )
 
+    active_booking = (
+        db.query(Booking)
+        .filter(Booking.schedule_id == schedule.id, Booking.status == "confirmed")
+        .first()
+    )
+
+    if active_booking:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot update a schedule with an active booking",
+        )
+
     update_data = schedule_data.model_dump(exclude_unset=True)
 
     new_start_time = update_data.get("start_time", schedule.start_time)
     new_end_time = update_data.get("end_time", schedule.end_time)
+
+    overlapping_schedule = (
+        db.query(Schedule)
+        .filter(
+            Schedule.venue_id == schedule.venue_id,
+            Schedule.id != schedule.id,
+            Schedule.start_time < new_end_time,
+            Schedule.end_time > new_start_time,
+        )
+        .first()
+    )
+
+    if overlapping_schedule:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Schedule overlaps with an existing schedule",
+        )
 
     if new_end_time <= new_start_time:
         raise HTTPException(
