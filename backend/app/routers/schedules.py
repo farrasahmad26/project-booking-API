@@ -156,6 +156,16 @@ def delete_schedule(
             status_code=status.HTTP_404_NOT_FOUND, detail="Schedule not found"
         )
 
+    booking_history = (
+        db.query(Booking).filter(Booking.schedule_id == schedule.id).first()
+    )
+
+    if booking_history:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot delete a schedule with booking history",
+        )
+
     db.delete(schedule)
     db.commit()
 
