@@ -1,4 +1,27 @@
-.env
+# Virtual environment
 venv/
-__pycache__
+.venv/
+
+# Environment variables
+.env
+.env.docker
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Test coverage
+.coverage
+htmlcov/
+
+# Backup files
+*.bak
+
+# IDE
 .vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

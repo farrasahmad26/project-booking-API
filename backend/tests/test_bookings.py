@@ -1,5 +1,6 @@
-from wsgiref import headers
+from decimal import Decimal
 
+from app.models.booking import Booking
 from app.models.user import User
 
 
@@ -391,3 +392,66 @@ def test_user_cannot_cancel_already_cancelled_booking(client, db_session):
     )
 
     assert second_response.status_code == 409
+
+
+def test_user_cannot_cancel_past_booking(client, db_session):
+    admin_token = get_admin_token(client, db_session)
+    user_token = get_user_token(client)
+
+    venue_id = create_venue(client, admin_token)
+
+    schedule_response = client.post(
+        "/schedules/",
+        json={
+            "venue_id": venue_id,
+            "start_time": "2025-01-10T09:00:00",
+            "end_time": "2025-01-10T11:00:00",
+            "is_available": True,
+        },
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+
+    schedule_id = schedule_response.json()["id"]
+
+    user = db_session.query(User).filter(User.email == "user@example.com").first()
+
+    booking = Booking(
+        user_id=user.id,
+        schedule_id=schedule_id,
+        total_price=Decimal("300000.00"),
+        status="confirmed",
+    )
+
+    db_session.add(booking)
+    db_session.commit()
+    db_session.refresh(booking)
+
+    response = client.delete(
+        f"/bookings/{booking.id}", headers={"Authorization": f"Bearer {user_token}"}
+    )
+
+    assert response.status_code == 409
+
+
+def test_cancel_nonexistent_booking(client):
+    user_token = get_user_token(client)
+
+    response = client.delete(
+        "/bookings/99999", headers={"Authorization": f"Bearer {user_token}"}
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Booking not found"
+
+
+def test_user_cannot_book_nonexistent_schedule(client):
+    user_token = get_user_token(client)
+
+    response = client.post(
+        "/bookings/",
+        json={"schedule_id": 99999},
+        headers={"Authorization": f"Bearer {user_token}"},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Schedule not found"
